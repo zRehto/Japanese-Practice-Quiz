@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Japanese Vocabulary Quiz</title>
+  <style>
+    :root {
+      --bg-light: #f9f9f9;
+      --bg-dark: #1e1e1e;
+      --text-light: #1e1e1e;
+      --text-dark: #f9f9f9;
+      --accent-correct: #9be7a1;
+      --accent-wrong: #f7a1a1;
+      --card: #ffffff;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background-color: var(--bg-light);
+      color: var(--text-light);
+      padding: 20px;
+      max-width: 700px;
+      margin: auto;
+      transition: all 0.3s ease;
+    }
+
+    body.dark-mode {
+      background-color: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    h1, h2 {
+      text-align: center;
+    }
+
+    select, button.toggle-mode {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      margin-bottom: 20px;
+    }
+
+    .question-box {
+      background-color: var(--card);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+
+    body.dark-mode .question-box {
+      background-color: #2c2c2c;
+    }
+
+    .choices button {
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      cursor: pointer;
+    }
+
+    .correct {
+      background-color: var(--accent-correct);
+    }
+
+    .wrong {
+      background-color: var(--accent-wrong);
+    }
+
+    #score {
+      text-align: center;
+      font-size: 20px;
+      margin-top: 20px;
+    }
+
+    .study-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    .study-table th, .study-table td {
+      border: 1px solid #999;
+      padding: 8px;
+      text-align: left;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .btn-toggle {
+      margin-bottom: 15px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-toggle button {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎌 Japanese Vocabulary Quiz</h1>
+
+  <div class="btn-toggle">
+    <button onclick="startQuiz()">🔁 Quiz Mode</button>
+    <button onclick="showStudy()">📚 Study Mode</button>
+    <button class="toggle-mode" onclick="toggleDarkMode()">🌓 Toggle Dark Mode</button>
+  </div>
+
+  <select id="category-select">
+    <option value="all">All Categories</option>
+    <option value="verbs">Daily Verbs</option>
+    <option value="meals">Meals</option>
+    <option value="location">Location & Position</option>
+    <option value="time">Time & Duration</option>
+    <option value="frequency">Frequency & Amount</option>
+    <option value="people">People & Interactions</option>
+    <option value="travel">Travel & Transportation</option>
+    <option value="life">Daily Life</option>
+    <option value="misc">Miscellaneous</option>
+  </select>
+
+  <div id="quiz-section" class="question-box">
+    <div id="question">Choose a mode and category to begin.</div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <div id="study-section" class="question-box hidden">
+    <h3>Study Mode</h3>
+    <table class="study-table" id="study-table">
+      <thead>
+        <tr>
+          <th>English</th>
+          <th>Japanese</th>
+          <th>Te-form</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div id="score"></div>
+
+  <script>
+    const vocab = {
+      verbs: [
+        { english: "To eat", japanese: "tabemasu", te: "tabete" },
+        { english: "To sleep", japanese: "nemasu", te: "nete" },
+        { english: "To go", japanese: "ikimasu", te: "itte" },
+        { english: "To come", japanese: "kimasu", te: "kite" },
+        { english: "To return/go home", japanese: "kaerimasu", te: "kaette" },
+        { english: "To watch / see", japanese: "mimasu", te: "mite" },
+        { english: "To listen", japanese: "kikimasu", te: "kiite" },
+        { english: "To write", japanese: "kakimasu", te: "kaite" },
+        { english: "To speak / talk", japanese: "hanashimasu", te: "hanashite" },
+        { english: "To do", japanese: "shimasu", te: "shite" }
+      ],
+      meals: [
+        { english: "Breakfast", japanese: "asagohan" },
+        { english: "Lunch", japanese: "hirugohan" },
+        { english: "Dinner", japanese: "bangohan" },
+        { english: "Cuisine / Cooking", japanese: "ryouri" },
+        { english: "To drink", japanese: "nomimasu", te: "nonde" }
+      ],
+      location: [
+        { english: "Inside", japanese: "naka" },
+        { english: "Outside", japanese: "soto" },
+        { english: "On top", japanese: "ue" },
+        { english: "Below", japanese: "shita" },
+        { english: "Next to", japanese: "tonari" },
+        { english: "In front", japanese: "mae" },
+        { english: "Behind", japanese: "ushiro" },
+        { english: "Window", japanese: "mado" }
+      ],
+      time: [
+        { english: "Hours", japanese: "jikan" },
+        { english: "Minutes", japanese: "nanpun" },
+        { english: "About (approx.)", japanese: "kurai" },
+        { english: "After / Later", japanese: "atode" },
+        { english: "Next", japanese: "tsugi" }
+      ],
+      frequency: [
+        { english: "Often", japanese: "yoku" },
+        { english: "Sometimes", japanese: "tokidoki" },
+        { english: "Not much", japanese: "amari" },
+        { english: "Not at all", japanese: "zenzen" },
+        { english: "A lot", japanese: "takusan" },
+        { english: "A little", japanese: "sukoshi" }
+      ],
+      people: [
+        { english: "To meet", japanese: "aimimasu", te: "atte" },
+        { english: "No one is here", japanese: "dare mo imasen" },
+        { english: "To give", japanese: "agemasu", te: "agete" },
+        { english: "To receive", japanese: "moraimasu", te: "moratte" },
+        { english: "Recommendation", japanese: "osusume" },
+        { english: "Adult", japanese: "otona" }
+      ],
+      travel: [
+        { english: "By foot / walking", japanese: "aruite" },
+        { english: "Bicycle", japanese: "jitensha" },
+        { english: "Airplane", japanese: "hikouki" },
+        { english: "Boat", japanese: "fune" },
+        { english: "Train", japanese: "densha" },
+        { english: "Get on", japanese: "norimasu", te: "notte" },
+        { english: "Get off", japanese: "orimasu", te: "orite" },
+        { english: "Near", japanese: "chikai" },
+        { english: "Far", japanese: "tooi" }
+      ],
+      life: [
+        { english: "Do nothing", japanese: "nanimo shimasen" },
+        { english: "Do something", japanese: "nanika shimasu", te: "shite" },
+        { english: "I'm leaving", japanese: "itte kimasu" },
+        { english: "I'm home", japanese: "tadaima" },
+        { english: "Line", japanese: "retsu" },
+        { english: "Slowly", japanese: "yukkuri" },
+        { english: "Try on", japanese: "shichaku shimasu", te: "shichaku shite" },
+        { english: "Take off", japanese: "nugimasu", te: "nuide" }
+      ],
+      misc: [
+        { english: "How?", japanese: "dou yatte" },
+        { english: "Can I / You?", japanese: "dekimasu ka" },
+        { english: "Separate", japanese: "betsu betsu" },
+        { english: "Without", japanese: "nashi de" },
+        { english: "Temple", japanese: "otera" },
+        { english: "Shrine", japanese: "jinja" },
+        { english: "Thing", japanese: "mono" },
+        { english: "Warm up", japanese: "atatamemasu", te: "atatamete" },
+        { english: "Cut", japanese: "kirimasu", te: "kitte" },
+        { english: "Use", japanese: "tsukaimasu", te: "tsukatte" }
+      ]
+    };
+
+    const categorySelect = document.getElementById("category-select");
+    const questionEl = document.getElementById("question");
+    const choicesEl = document.getElementById("choices");
+    const scoreEl = document.getElementById("score");
+    const studyTable = document.querySelector("#study-table tbody");
+    const quizSection = document.getElementById("quiz-section");
+    const studySection = document.getElementById("study-section");
+
+    let questions = [];
+    let score = 0;
+    let currentQuestionIndex = 0;
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark-mode");
+    }
+
+    function getCategoryItems() {
+      const selected = categorySelect.value;
+      if (selected === "all") {
+        return Object.values(vocab).flat();
+      } else {
+        return [...vocab[selected]];
+      }
+    }
+
+    function startQuiz() {
+      questions = getCategoryItems();
+      shuffleArray(questions);
+      score = 0;
+      currentQuestionIndex = 0;
+      scoreEl.textContent = "";
+      quizSection.classList.remove("hidden");
+      studySection.classList.add("hidden");
+      showQuestion();
+    }
+
+    function showStudy() {
+      const studyItems = getCategoryItems();
+      studyTable.innerHTML = "";
+      studyItems.forEach(entry => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${entry.english}</td>
+          <td>${entry.japanese}</td>
+          <td>${entry.te || "-"}</td>
+        `;
+        studyTable.appendChild(row);
+      });
+      quizSection.classList.add("hidden");
+      studySection.classList.remove("hidden");
+    }
+
+    function showQuestion() {
+      if (currentQuestionIndex >= questions.length) {
+        questionEl.textContent = "🎉 Quiz complete!";
+        choicesEl.innerHTML = "";
+        scoreEl.textContent = `Your score: ${score}/${questions.length}`;
+        return;
+      }
+
+      const question = questions[currentQuestionIndex];
+      questionEl.textContent = `What is "${question.english}" in Japanese?`;
+
+      const choices = [question.japanese];
+      while (choices.length < 4) {
+        const rand = getCategoryItems()[Math.floor(Math.random() * getCategoryItems().length)].japanese;
+        if (!choices.includes(rand)) choices.push(rand);
+      }
+
+      shuffleArray(choices);
+      choicesEl.innerHTML = "";
+      choices.forEach(choice => {
+        const button = document.createElement("button");
+        button.textContent = choice;
+        button.onclick = () => handleAnswer(choice, question.japanese);
+        choicesEl.appendChild(button);
+      });
+    }
+
+    function handleAnswer(selected, correct) {
+      const buttons = choicesEl.querySelectorAll("button");
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent === correct) btn.classList.add("correct");
+        if (btn.textContent === selected && selected !== correct) btn.classList.add("wrong");
+      });
+
+      if (selected === correct) score++;
+
+      setTimeout(() => {
+        currentQuestionIndex++;
+        showQuestion();
+      }, 1000);
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    // Start with quiz by default
+    startQuiz();
+  </script>
+
+</body>
+</html>
+
+
